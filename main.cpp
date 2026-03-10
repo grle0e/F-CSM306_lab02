@@ -116,7 +116,7 @@ void runDependencyTest(ITaskSystem *system, const std::string &label)
 // ============================================================
 int main()
 {
-    int num_threads = 4;
+    int num_threads = std::thread::hardware_concurrency();
 
     int num_tasks          = 5000;
     int workload_intensity = 200;

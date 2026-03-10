@@ -71,8 +71,9 @@ void TaskSystemParallelSpawn::run(IRunnable *runnable, int num_total_tasks)
     // method in Part A.  The implementation provided below runs all
     // tasks sequentially on the calling thread.
     //
-    std::vector<std::thread> threads;
     int chunk = (num_total_tasks + num_threads - 1) / num_threads;
+
+    std::vector<std::thread> threads;
 
     for (int t = 0; t < num_threads; t++)
     {
@@ -80,10 +81,15 @@ void TaskSystemParallelSpawn::run(IRunnable *runnable, int num_total_tasks)
         int end   = std::min(start + chunk, num_total_tasks);
         if (start >= end) break;
 
-        threads.emplace_back([=]() {
-            for (int i = start; i < end; i++)
-                runnable->runTask(i, num_total_tasks);
-        });
+        threads.emplace_back(
+            [](IRunnable *r, int s, int e, int total) {
+                // Thread үүссэн бүрт энэ хэсэг ажиллана
+                for (int i = s; i < e; i++)
+                    r->runTask(i, total);
+                // Функц дуусмагц thread устна
+            },
+            runnable, start, end, num_total_tasks
+        );
     }
 
     for (auto &t : threads)
