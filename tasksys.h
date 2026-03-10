@@ -2,12 +2,13 @@
 #define _TASKSYS_H
 
 #include "itasksys.h"
+#include <thread>
+#include <vector>
+#include <mutex>
+#include <condition_variable>
+#include <queue>
+#include <unordered_map>
 
-/*
- * TaskSystemSerial: This class is the student's implementation of a
- * serial task execution engine.  See definition of ITaskSystem in
- * itasksys.h for documentation of the ITaskSystem interface.
- */
 class TaskSystemSerial : public ITaskSystem
 {
 public:
@@ -20,12 +21,6 @@ public:
     void sync();
 };
 
-/*
- * TaskSystemParallelSpawn: This class is the student's implementation of a
- * parallel task execution engine that spawns threads in every run()
- * call.  See definition of ITaskSystem in itasksys.h for documentation
- * of the ITaskSystem interface.
- */
 class TaskSystemParallelSpawn : public ITaskSystem
 {
 public:
@@ -38,14 +33,17 @@ public:
     void sync();
 };
 
-/*
- * TaskSystemParallelThreadPoolSpinning: This class is the student's
- * implementation of a parallel task execution engine that uses a
- * thread pool. See definition of ITaskSystem in itasksys.h for
- * documentation of the ITaskSystem interface.
- */
 class TaskSystemParallelThreadPoolSpinning : public ITaskSystem
 {
+private:
+    std::vector<std::thread> workers;
+    std::mutex mtx;
+    IRunnable* runnable;
+    int totalTasks;
+    int nextTask;
+    int doneTasks;   // бодитоор дууссан task тоо
+    bool stop;
+
 public:
     TaskSystemParallelThreadPoolSpinning(int num_threads);
     ~TaskSystemParallelThreadPoolSpinning();
@@ -56,14 +54,32 @@ public:
     void sync();
 };
 
-/*
- * TaskSystemParallelThreadPoolSleeping: This class is the student's
- * optimized implementation of a parallel task execution engine that uses
- * a thread pool. See definition of ITaskSystem in
- * itasksys.h for documentation of the ITaskSystem interface.
- */
+struct BulkTask
+{
+    TaskID id;
+    IRunnable *runnable;
+    int numTasks;
+    int nextTask;
+    int finished;
+    std::vector<TaskID> deps;
+    int remainingDeps;
+};
+
 class TaskSystemParallelThreadPoolSleeping : public ITaskSystem
 {
+private:
+    std::vector<std::thread> workers;
+    std::mutex mtx;
+    std::condition_variable cv;
+    std::condition_variable done_cv;
+    std::unordered_map<TaskID, BulkTask> tasks;
+    std::queue<TaskID> readyQueue;
+    std::unordered_map<TaskID, std::vector<TaskID>> dependents;
+    TaskID nextTaskID;
+    int totalRemainingTasks;
+    bool stop;
+    void workerLoop();
+
 public:
     TaskSystemParallelThreadPoolSleeping(int num_threads);
     ~TaskSystemParallelThreadPoolSleeping();
